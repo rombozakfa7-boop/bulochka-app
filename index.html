@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bulochka hisobi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root{--bg:#F1F2F6;--card:#fff;--text:#0F1419;--muted:#5B6472;--line:#EEF0F3;--border:#D5D9E0;--accent:#2481CC;--accent-soft:#EEF4FA;--ok:#1F7A45;--warn:#B4480C;--warn-soft:#FFF4EC;--warn-border:#F4C9A8;--err:#C62828}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  button{font-family:inherit;cursor:pointer}
+  .top{position:sticky;top:0;z-index:5;background:var(--card);padding:14px 16px 10px;border-bottom:1px solid #E4E7EC;display:flex;flex-direction:column;gap:12px}
+  .top-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .title{font-size:17px;font-weight:700}
+  .chip{font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:6px 10px;border-radius:999px;white-space:nowrap}
+  .tabs{display:grid;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+  .tab{border:0;border-radius:9px;padding:9px 0;background:transparent;font-size:13px;font-weight:500;color:var(--muted)}
+  .tab.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  main{padding:12px 16px 140px;display:flex;flex-direction:column;gap:12px}
+  .lbl{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .seg{display:grid;gap:8px}
+  .seg button{height:44px;border-radius:12px;border:2px solid var(--border);background:#fff;color:var(--text);font-size:16px;font-weight:600}
+  .seg button.on{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+  .card{background:var(--card);border-radius:14px;display:flex;flex-direction:column}
+  .row{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row.dim{opacity:.5}
+  .row.warn{background:var(--warn-soft)}
+  .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .nm b{font-size:15px;font-weight:600}
+  .sub{font-size:12px;color:var(--muted)}
+  .sub.ok{color:var(--ok);font-weight:600}
+  .sub.bad{color:var(--err);font-weight:600}
+  .sub.warn{color:var(--warn);font-weight:600}
+  .num{width:64px;height:40px;border:1px solid var(--border);border-radius:10px;text-align:center;font:600 16px Inter,sans-serif;color:var(--text);background:#fff;outline:none;padding:0}
+  .num:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(36,129,204,.15)}
+  .num.filled{border-color:var(--accent)}
+  .num.bad{border-color:var(--err)}
+  .step{width:36px;height:40px;border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:20px;font-weight:600}
+  .pair{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .pair span{font-size:11px;color:var(--muted);font-weight:500}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{background:var(--card);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+  .stat .big{font-size:21px;font-weight:700}
+  .stat .big small{font-size:13px;font-weight:500;color:var(--muted)}
+  .note{background:var(--warn-soft);border:1px solid var(--warn-border);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;color:#7A3208}
+  .note.good{background:#ECF8F1;border-color:#B7E2C8;color:#14532D}
+  .hint{font-size:14px;color:#3D4552;line-height:1.4}
+  .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border-radius:14px;background:#fff;font-size:14px}
+  .t th,.t td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+  .t th:first-child{text-align:left;font-weight:600}
+  .t thead th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;background:#FAFBFC}
+  .t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+  .kv{display:flex;justify-content:space-between;font-size:14px}
+  .foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid #E4E7EC;padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+  .foot .kv span{color:var(--muted)}
+  .btns{display:grid;gap:8px}
+  .btn{height:50px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700}
+  .btn.grey{background:#EEF0F3;color:var(--text);font-weight:600}
+  .btn:disabled{opacity:.45}
+  .center{padding:60px 24px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5}
+  .toast{position:fixed;left:16px;right:16px;top:12px;z-index:20;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;background:var(--ok);box-shadow:0 6px 20px rgba(0,0,0,.15);transition:opacity .3s}
+  .toast.err{background:var(--err)}
+  .sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div id="app"><div class="center">Yuklanmoqda…</div></div>
+
+<script>
+// Apps Script Web App havolasi (.../exec). Yangi deploy havolasi o'zgarsa, shu yerni almashtiring.
+const API = 'https://script.google.com/macros/s/AKfycby-BugY0oUY4Sf4Dy0FiogB2TqNF3z9l2gXkK8Emasq2yQmuXUk6W2x-ijNBmDYnNo/exec';
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const S = {
+  data: null,      // serverdan kelgan hamma narsa
+  tab: null,
+  sex: null,
+  oluvchi: null,
+  inp: {},         // kiritilgan qiymatlar: { 'rasxod:Xotdog': '200', 'ishlab:Xotdog:xom': '5', ... }
+  farqlar: null,   // smena tekshiruvi natijasi
+  busy: false,
+};
+
+const LABELS = { berildi: 'Berildi', rasxod: 'Rasxod', ishlab: 'Ishlab', smena: 'Smena', otchot: 'Otchot' };
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function intOf(v) { const t = String(v == null ? '' : v).replace(/\s/g, ''); return /^\d+$/.test(t) ? Number(t) : null; }
+function val(key) { return S.inp[key] == null ? '' : S.inp[key]; }
+function haptic(t) { try { tg && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} }
+
+function toast(msg, err) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (err ? ' err' : '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; }, err ? 4000 : 2200);
+  setTimeout(() => el.remove(), err ? 4400 : 2600);
+}
+
+async function call(body) {
+  const res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ initData: tg ? tg.initData : '' }, body)) });
+  return res.json();
+}
+
+async function load() {
+  if (!tg || !tg.initData) {
+    document.getElementById('app').innerHTML = '<div class="center">Bu ilova Telegram ichida ochiladi.<br>Botdagi <b>📱 Ilova</b> tugmasini bosing.</div>';
+    return;
+  }
+  try {
+    const d = await call({ api: 'init' });
+    if (!d.ok) { document.getElementById('app').innerHTML = '<div class="center">⚠️ ' + esc(d.xato) + '</div>'; return; }
+    setData(d);
+    S.tab = tabs()[0];
+    render();
+  } catch (e) {
+    document.getElementById('app').innerHTML = '<div class="center">⚠️ Serverga ulanib bo\'lmadi.<br>Internetni tekshirib, qayta oching.</div>';
+  }
+}
+
+function setData(d) {
+  S.data = d;
+  if (!S.sex || d.sexlar.indexOf(S.sex) === -1) S.sex = d.sexlar[0];
+}
+
+function tabs() { return S.data.isAdmin ? ['berildi', 'rasxod', 'otchot'] : ['rasxod', 'ishlab', 'smena', 'otchot']; }
+function st() { return S.data.stats[S.sex]; }
+
+// ------------------------------------------------------------------ render
+
+function buildHtml() {
+  const d = S.data;
+  const tb = tabs();
+  let h = '<div class="top"><div class="top-row"><div class="title">Bulochka hisobi</div>' +
+    '<div class="chip">' + (d.isAdmin ? 'Admin' : esc(d.rol) + ' sexi') + '</div></div>' +
+    '<div class="tabs" style="grid-template-columns:repeat(' + tb.length + ',minmax(0,1fr))">' +
+    tb.map(t => '<button class="tab' + (t === S.tab ? ' on' : '') + '" data-tab="' + t + '">' + LABELS[t] + '</button>').join('') +
+    '</div></div><main>';
+
+  if (d.isAdmin && S.tab !== 'smena') {
+    h += '<div class="seg" style="grid-template-columns:repeat(' + d.sexlar.length + ',minmax(0,1fr))">' +
+      d.sexlar.map(x => '<button data-sex="' + esc(x) + '" class="' + (x === S.sex ? 'on' : '') + '" style="height:40px;font-size:14px">' + esc(x) + '</button>').join('') + '</div>';
+  }
+
+  if (S.tab === 'rasxod') h += viewRasxod();
+  if (S.tab === 'ishlab') h += viewIshlab();
+  if (S.tab === 'berildi') h += viewBerildi();
+  if (S.tab === 'smena') h += viewSmena();
+  if (S.tab === 'otchot') h += viewOtchot();
+  return h + '</main>' + viewFoot();
+}
+
+function render() {
+  document.getElementById('app').innerHTML = buildHtml();
+}
+
+/** Raqam yozilayotganda: inputlarga tegmasdan faqat hisob-kitob joylarini yangilaydi (klaviatura yopilmaydi) */
+function soft() {
+  const app = document.getElementById('app');
+  const tmp = document.createElement('div');
+  tmp.innerHTML = buildHtml();
+  ['[data-sub]', '.stats', '.foot', '[data-notes]'].forEach(sel => {
+    const a = app.querySelectorAll(sel), b = tmp.querySelectorAll(sel);
+    if (a.length === b.length) a.forEach((el, i) => el.replaceWith(b[i]));
+  });
+  const ra = app.querySelectorAll('.row'), rb = tmp.querySelectorAll('.row');
+  if (ra.length === rb.length) ra.forEach((el, i) => { el.className = rb[i].className; });
+  app.querySelectorAll('input[data-k]').forEach(el => {
+    const n = tmp.querySelector('[data-k="' + CSS.escape(el.dataset.k) + '"]');
+    if (n) { el.className = n.className; el.style.cssText = n.style.cssText; }
+  });
+}
+
+function viewRasxod() {
+  const s = st();
+  let h = '<div class="lbl">Kim olib ketyapti?</div><div class="seg" style="grid-template-columns:repeat(' + S.data.oluvchilar.length + ',minmax(0,1fr))">' +
+    S.data.oluvchilar.map(o => '<button data-oluvchi="' + esc(o) + '" class="' + (o === S.oluvchi ? 'on' : '') + '">' + esc(o) + '</button>').join('') + '</div>';
+  h += '<div class="lbl">Bulochkalar</div><div class="card">';
+  const bor = S.data.mahsulotlar.filter(m => s.mah[m.nom].qoldiq > 0);
+  const yoq = S.data.mahsulotlar.filter(m => s.mah[m.nom].qoldiq <= 0);
+  bor.forEach(m => {
+    const k = 'rasxod:' + S.sex + ':' + m.nom;
+    const q = s.mah[m.nom].qoldiq, n = intOf(val(k));
+    let sub = '<div class="sub">Sexda: ' + fmt(q) + '</div>';
+    if (n) sub = n > q ? '<div class="sub bad">Sexda faqat ' + fmt(q) + ' bor</div>' : '<div class="sub">Sexda: ' + fmt(q) + ' → qoladi ' + fmt(q - n) + '</div>';
+    h += '<div class="row"><div class="nm"><b>' + esc(m.nom) + '</b><div data-sub>' + sub + '</div></div>' +
+      '<button class="step" data-step="-1" data-for="' + esc(k) + '" aria-label="Kamaytirish">−</button>' +
+      '<label><span class="sr">' + esc(m.nom) + ' soni</span><input class="num' + (n ? (n > q ? ' bad' : ' filled') : '') + '" inputmode="numeric" placeholder="0" data-k="' + esc(k) + '" value="' + esc(val(k)) + '"></label>' +
+      '<button class="step" data-step="1" data-for="' + esc(k) + '" aria-label="Ko\'paytirish">+</button></div>';
+  });
+  yoq.forEach(m => { h += '<div class="row dim"><div class="nm"><b>' + esc(m.nom) + '</b><div class="sub">Qolmagan</div></div></div>'; });
+  return h + '</div>';
+}
+
+function viewIshlab() {
+  const s = st();
+  let h = '<div class="stats">' + S.data.xomTurlari.map(t => {
+    const used = S.data.mahsulotlar.filter(m => m.tur === t).reduce((a, m) => a + (intOf(val('ishlab:' + S.sex + ':' + m.nom + ':xom')) || 0), 0);
+    const q = s.xom[t].qoldiq - used;
+    return '<div class="stat"><div class="sub">' + esc(t) + ' xom ashyo</div><div class="big"' + (q < 0 ? ' style="color:var(--err)"' : '') + '>' + fmt(q) + ' <small>ta qoladi</small></div></div>';
+  }).join('') + '</div>';
+  S.data.xomTurlari.forEach(t => {
+    h += '<div class="lbl">' + esc(t) + '</div><div class="card">';
+    S.data.mahsulotlar.filter(m => m.tur === t).forEach(m => {
+      const kx = 'ishlab:' + S.sex + ':' + m.nom + ':xom', kb = 'ishlab:' + S.sex + ':' + m.nom + ':brak';
+      const x = intOf(val(kx)), b = intOf(val(kb)) || 0;
+      let sub = '<div class="sub">1 tadan ' + m.norma + ' dona</div>';
+      if (x) { const ch = x * m.norma; sub = b > ch ? '<div class="sub bad">Brak ' + fmt(ch) + ' dan ko\'p</div>' : '<div class="sub ok">' + fmt(ch) + ' − ' + fmt(b) + ' = ' + fmt(ch - b) + ' dona</div>'; }
+      h += '<div class="row"><div class="nm"><b>' + esc(m.nom) + '</b><div data-sub>' + sub + '</div></div>' +
+        '<label class="pair"><span>Xom ashyo</span><input class="num' + (x ? ' filled' : '') + '" style="width:62px" inputmode="numeric" placeholder="0" data-k="' + esc(kx) + '" value="' + esc(val(kx)) + '"></label>' +
+        '<label class="pair"><span>Brak</span><input class="num" style="width:62px" inputmode="numeric" placeholder="0" data-k="' + esc(kb) + '" value="' + esc(val(kb)) + '"></label></div>';
+    });
+    h += '</div>';
+  });
+  return h;
+}
+
+function viewBerildi() {
+  const s = st();
+  let h = '<div class="lbl">Xom ashyo berish</div><div class="card">';
+  S.data.xomTurlari.forEach(t => {
+    const k = 'berildi:' + S.sex + ':' + t, n = intOf(val(k));
+    h += '<div class="row"><div class="nm"><b>' + esc(t) + '</b><div data-sub><div class="sub">Sexda: ' + fmt(s.xom[t].qoldiq) + (n ? ' → bo\'ladi ' + fmt(s.xom[t].qoldiq + n) : '') + ' ta</div></div></div>' +
+      '<button class="step" data-step="-1" data-for="' + esc(k) + '" aria-label="Kamaytirish">−</button>' +
+      '<label><span class="sr">' + esc(t) + ' soni</span><input class="num' + (n ? ' filled' : '') + '" inputmode="numeric" placeholder="0" data-k="' + esc(k) + '" value="' + esc(val(k)) + '"></label>' +
+      '<button class="step" data-step="1" data-for="' + esc(k) + '" aria-label="Ko\'paytirish">+</button></div>';
+  });
+  return h + '</div>';
+}
+
+function smenaItems() {
+  return S.data.xomTurlari.map(t => ({ nom: t, xom: true })).concat(S.data.mahsulotlar.map(m => ({ nom: m.nom, xom: false })));
+}
+
+function viewSmena() {
+  const farq = {};
+  (S.farqlar || []).forEach(f => { farq[f.nom] = f; });
+  let h = '<div class="hint">Hamma mahsulotni sanab, haqiqiy sonini yozing. Yo\'q bo\'lsa — 0.</div><div class="card">';
+  let bolim = null;
+  smenaItems().forEach(it => {
+    const b = it.xom ? 'Xom ashyo' : 'Bulochka';
+    if (b !== bolim) { bolim = b; h += '<div class="lbl" style="padding:10px 12px 4px;font-size:12px">' + b + '</div>'; }
+    const k = 'smena:' + it.nom, f = farq[it.nom];
+    const sub = f ? '<div class="sub warn">Hisobda ' + fmt(f.hisobda) + ' → ' + (f.farq < 0 ? 'kam ' + fmt(-f.farq) : 'ortiqcha ' + fmt(f.farq)) + '</div>' : '';
+    h += '<label class="row' + (f ? ' warn' : '') + '"><span class="nm"><b>' + esc(it.nom) + '</b><span data-sub>' + sub + '</span></span>' +
+      '<input class="num" style="width:76px' + (f ? ';border-color:#E07B3A' : '') + '" inputmode="numeric" placeholder="—" data-k="' + esc(k) + '" value="' + esc(val(k)) + '"></label>';
+  });
+  h += '</div><div data-notes>';
+  if (S.farqlar) {
+    h += S.farqlar.length
+      ? '<div class="note"><b>' + S.farqlar.length + ' ta farq topildi.</b> Tasdiqlasangiz, sanalgan sonlar yangi ostatka bo\'ladi va adminga xabar boradi.</div>'
+      : '<div class="note good"><b>Hammasi hisob bilan to\'g\'ri keldi.</b> Tasdiqlab, smenani qabul qiling.</div>';
+  }
+  return h + '</div>';
+}
+
+function viewOtchot() {
+  const s = st(), d = S.data;
+  let h = '<div class="stats">' + d.xomTurlari.map(t => {
+    const x = s.xom[t];
+    return '<div class="stat"><div class="sub">' + esc(t) + ' xom ashyo</div><div class="big">' + fmt(x.qoldiq) + ' <small>ta</small></div>' +
+      '<div class="sub">berildi ' + fmt(x.berildi) + ' · ishlatildi ' + fmt(x.ishlatildi) + (x.farq ? ' · <span style="color:var(--warn);font-weight:600">' + (x.farq > 0 ? '+' : '−') + fmt(Math.abs(x.farq)) + '</span>' : '') + '</div></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="lbl">Bulochkalar (dona)</div><table class="t"><thead><tr>' +
+    '<th scope="col" style="width:34%">Mahsulot</th><th scope="col" style="width:16%">Sof</th><th scope="col" style="width:17%">Rasxod</th><th scope="col" style="width:14%">Farq</th><th scope="col" style="width:19%">Qoldiq</th>' +
+    '</tr></thead><tbody>';
+  d.mahsulotlar.forEach(m => {
+    const x = s.mah[m.nom];
+    h += '<tr><th scope="row">' + esc(m.nom) + '</th><td>' + fmt(x.sof) + '</td><td>' + fmt(x.rasxod) + '</td>' +
+      '<td style="' + (x.farq ? 'color:var(--warn);font-weight:600' : 'color:var(--muted)') + '">' + (x.farq > 0 ? '+' : x.farq < 0 ? '−' : '') + fmt(Math.abs(x.farq)) + '</td>' +
+      '<td style="font-weight:700">' + fmt(x.qoldiq) + '</td></tr>';
+  });
+  h += '</tbody></table>';
+
+  const kim = {};
+  d.oluvchilar.forEach(o => { kim[o] = 0; });
+  let bSof = 0, bBrak = 0, bRas = 0;
+  Object.keys(s.mah).forEach(n => {
+    const x = s.mah[n];
+    Object.keys(x.rasxodBy || {}).forEach(o => { kim[o] = (kim[o] || 0) + x.rasxodBy[o]; });
+    bSof += x.bugunSof; bBrak += x.bugunBrak; bRas += x.bugunRasxod;
+  });
+  h += '<div class="stats"><div class="stat" style="gap:6px"><div class="sub">Kim olib ketdi (jami)</div>' +
+    Object.keys(kim).map(o => '<div class="kv"><span>' + esc(o) + '</span><b>' + fmt(kim[o]) + '</b></div>').join('') + '</div>' +
+    '<div class="stat" style="gap:6px"><div class="sub">Bugun</div>' +
+    '<div class="kv"><span>Qilindi (sof)</span><b>' + fmt(bSof) + '</b></div><div class="kv"><span>Brak</span><b>' + fmt(bBrak) + '</b></div><div class="kv"><span>Rasxod</span><b>' + fmt(bRas) + '</b></div></div></div>';
+  h += '<div class="sub" style="text-align:center">Yangilangan: ' + esc(d.vaqt) + '</div>';
+  return h;
+}
+
+function viewFoot() {
+  const dis = S.busy ? ' disabled' : '';
+  if (S.tab === 'otchot') return '<div class="foot"><button class="btn grey" data-act="refresh"' + dis + '>' + (S.busy ? 'Yangilanmoqda…' : 'Yangilash') + '</button></div>';
+  if (S.tab === 'smena') {
+    if (S.farqlar) return '<div class="foot"><div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn grey" data-act="recount"' + dis + '>Qayta sanash</button><button class="btn" data-act="smena_save"' + dis + '>Tasdiqlash</button></div></div>';
+    const items = smenaItems(), filled = items.filter(it => intOf(val('smena:' + it.nom)) !== null).length;
+    return '<div class="foot"><div class="kv"><span>Sanaldi</span><b>' + filled + ' / ' + items.length + '</b></div><button class="btn" data-act="smena_check"' + (filled < items.length || S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Tekshirilmoqda…' : 'Tekshirish') + '</button></div>';
+  }
+  const it = collect();
+  let info = '';
+  if (S.tab === 'rasxod') info = (S.oluvchi ? esc(S.oluvchi) + ' ga' : 'Kim olib ketishini tanlang') + ' · ' + it.length + ' xil';
+  if (S.tab === 'ishlab') info = it.reduce((a, x) => a + x.xom, 0) + ' ta xom ashyo';
+  if (S.tab === 'berildi') info = esc(S.sex) + ' sexiga';
+  const jami = it.reduce((a, x) => a + (S.tab === 'ishlab' ? x.xom * x.norma - x.brak : x.soni), 0);
+  const ok = it.length && (S.tab !== 'rasxod' || S.oluvchi) && !problems();
+  return '<div class="foot"><div class="kv"><span>' + info + '</span><b>' + fmt(jami) + (S.tab === 'berildi' ? ' ta' : ' dona') + '</b></div>' +
+    '<button class="btn" data-act="save"' + (ok && !S.busy ? '' : ' disabled') + '>' + (S.busy ? 'Saqlanmoqda…' : 'Saqlash') + '</button></div>';
+}
+
+// ------------------------------------------------------------------ data from inputs
+
+function collect() {
+  const d = S.data, out = [];
+  if (S.tab === 'rasxod') d.mahsulotlar.forEach(m => { const n = intOf(val('rasxod:' + S.sex + ':' + m.nom)); if (n) out.push({ nom: m.nom, soni: n }); });
+  if (S.tab === 'berildi') d.xomTurlari.forEach(t => { const n = intOf(val('berildi:' + S.sex + ':' + t)); if (n) out.push({ nom: t, soni: n }); });
+  if (S.tab === 'ishlab') d.mahsulotlar.forEach(m => {
+    const x = intOf(val('ishlab:' + S.sex + ':' + m.nom + ':xom'));
+    if (x) out.push({ nom: m.nom, xom: x, brak: intOf(val('ishlab:' + S.sex + ':' + m.nom + ':brak')) || 0, norma: m.norma, tur: m.tur });
+  });
+  return out;
+}
+
+function problems() {
+  const s = st();
+  if (S.tab === 'rasxod') return collect().some(x => x.soni > s.mah[x.nom].qoldiq);
+  if (S.tab === 'ishlab') {
+    const it = collect();
+    if (it.some(x => x.brak > x.xom * x.norma)) return true;
+    return S.data.xomTurlari.some(t => it.filter(x => x.tur === t).reduce((a, x) => a + x.xom, 0) > s.xom[t].qoldiq);
+  }
+  return false;
+}
+
+function clearInputs(prefix) { Object.keys(S.inp).forEach(k => { if (k.indexOf(prefix) === 0) delete S.inp[k]; }); }
+
+// ------------------------------------------------------------------ actions
+
+async function save() {
+  const items = collect();
+  S.busy = true; render();
+  try {
+    const r = await call({ api: 'save', mode: S.tab, sex: S.sex, oluvchi: S.oluvchi, items: items });
+    if (!r.ok) { haptic('error'); toast('⚠️ ' + r.xato, true); return; }
+    setData(r.data);
+    clearInputs(S.tab + ':' + S.sex + ':');
+    haptic('success');
+    toast('✅ Saqlandi');
+  } catch (e) {
+    toast('⚠️ Internet bilan muammo. Qayta urinib ko\'ring.', true);
+  } finally { S.busy = false; render(); }
+}
+
+function smenaCounts() {
+  const c = {};
+  smenaItems().forEach(it => { c[it.nom] = val('smena:' + it.nom); });
+  return c;
+}
+
+async function smena(api) {
+  S.busy = true; render();
+  try {
+    const r = await call({ api: api, sex: S.sex, counts: smenaCounts() });
+    if (!r.ok) { haptic('error'); toast('⚠️ ' + r.xato, true); return; }
+    if (api === 'smena_check') { S.farqlar = r.farqlar; haptic(r.farqlar.length ? 'warning' : 'success'); }
+    else {
+      setData(r.data); S.farqlar = null; clearInputs('smena:'); haptic('success');
+      toast('✅ Smena qabul qilindi'); S.tab = 'otchot';
+    }
+  } catch (e) {
+    toast('⚠️ Internet bilan muammo. Qayta urinib ko\'ring.', true);
+  } finally { S.busy = false; render(); }
+}
+
+async function refresh() {
+  S.busy = true; render();
+  try { const d = await call({ api: 'init' }); if (d.ok) setData(d); else toast('⚠️ ' + d.xato, true); }
+  catch (e) { toast('⚠️ Internet bilan muammo.', true); }
+  finally { S.busy = false; render(); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; S.farqlar = null; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.sex) { S.sex = b.dataset.sex; render(); return; }
+  if (b.dataset.oluvchi) { S.oluvchi = b.dataset.oluvchi; render(); return; }
+  if (b.dataset.step) {
+    const k = b.dataset.for, n = Math.max(0, (intOf(val(k)) || 0) + Number(b.dataset.step));
+    S.inp[k] = n ? String(n) : ''; render(); return;
+  }
+  const a = b.dataset.act;
+  if (a === 'save') save();
+  if (a === 'smena_check') smena('smena_check');
+  if (a === 'smena_save') smena('smena_save');
+  if (a === 'recount') { S.farqlar = null; render(); }
+  if (a === 'refresh') refresh();
+});
+
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if (!k) return;
+  S.inp[k] = e.target.value.replace(/[^\d]/g, '');
+  if (e.target.value !== S.inp[k]) e.target.value = S.inp[k];
+  if (k.indexOf('smena:') === 0) S.farqlar = null;
+  soft();
+});
+
+load();
+</script>
+</body>
+</html>
